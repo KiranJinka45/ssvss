@@ -14,12 +14,19 @@ export interface OrderWhatsAppParams {
   phoneNumber?: string;
 }
 
+export interface LiveCallSareeItem {
+  sku: string;
+  title: string;
+  price?: number;
+}
+
 export interface LiveCallWhatsAppParams {
   customerName: string;
   customerPhone: string;
   sku?: string;
   productTitle?: string;
   price?: number;
+  selectedSarees?: LiveCallSareeItem[];
   phoneNumber?: string;
 }
 
@@ -96,32 +103,50 @@ export function generateOrderWhatsAppUrl(params: OrderWhatsAppParams): string {
 
 /**
  * Generate WhatsApp Link for Instant Live Loom Video Call
+ * Requires at least one selected saree.
  */
 export function generateLiveCallWhatsAppUrl(params: LiveCallWhatsAppParams): string {
   const phone = cleanPhoneNumber(params.phoneNumber);
   const cleanCustomerPhone = formatCustomerPhone(params.customerPhone);
 
-  const formattedPrice = params.price
-    ? new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        maximumFractionDigits: 0,
-      }).format(params.price)
-    : "";
+  const sareesList: LiveCallSareeItem[] =
+    params.selectedSarees && params.selectedSarees.length > 0
+      ? params.selectedSarees
+      : params.sku && params.productTitle
+      ? [{ sku: params.sku, title: params.productTitle, price: params.price }]
+      : [];
 
-  const sareeLine =
-    params.sku && params.productTitle
-      ? `${params.productTitle} (${params.sku}${formattedPrice ? ` - ${formattedPrice}` : ""})`
-      : "General Dharmavaram Loom Showcase";
+  if (sareesList.length === 0) {
+    throw new Error("Please select at least one saree before starting a WhatsApp video call.");
+  }
+
+  const formatPrice = (price?: number) =>
+    price
+      ? new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 0,
+        }).format(price)
+      : "";
+
+  const sareeLines = sareesList.map((item, idx) => {
+    const priceStr = formatPrice(item.price);
+    const meta = priceStr ? `${item.sku} - ${priceStr}` : item.sku;
+    return sareesList.length === 1
+      ? `• Saree: ${item.title} (${meta})`
+      : `  ${idx + 1}. ${item.title} (${meta})`;
+  });
 
   const messageLines = [
     `Namaskaram! I want to start a Live Loom Video Call right now.`,
     ``,
     `• Name: ${params.customerName.trim()}`,
     `• Phone: +91 ${cleanCustomerPhone}`,
-    `• Saree: ${sareeLine}`,
+    ...(sareesList.length === 1
+      ? sareeLines
+      : [`• Selected Sarees (${sareesList.length}):`, ...sareeLines]),
     ``,
-    `Please accept my WhatsApp Video Call to show the zari & pallu in natural light!`
+    `Please accept my WhatsApp Video Call to show the zari & pallu in natural light!`,
   ];
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(messageLines.join("\n"))}`;

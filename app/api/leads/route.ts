@@ -18,16 +18,32 @@ export async function POST(req: NextRequest) {
 
     const { leadType: _, ...payload } = body;
 
-    // Validate phone number for video call leads
-    if (leadType === "video_call" && payload.phone) {
-      const phoneValidation = validateIndianMobile(payload.phone);
-      if (!phoneValidation.isValid) {
+    // Require at least one selected saree & valid phone number for video call leads
+    if (leadType === "video_call") {
+      const hasSelectedSkus =
+        Array.isArray(payload.selectedSkus) && payload.selectedSkus.length > 0;
+      const hasSingleSku =
+        typeof payload.sku === "string" &&
+        payload.sku.trim().length > 0 &&
+        payload.sku !== "GENERAL_SHOWCASE";
+
+      if (!hasSelectedSkus && !hasSingleSku) {
         return NextResponse.json(
-          { error: phoneValidation.error || "Invalid Indian mobile number." },
+          { error: "Please select at least one saree before requesting a video call." },
           { status: 400 }
         );
       }
-      payload.phone = `+91${phoneValidation.cleanPhone}`;
+
+      if (payload.phone) {
+        const phoneValidation = validateIndianMobile(payload.phone);
+        if (!phoneValidation.isValid) {
+          return NextResponse.json(
+            { error: phoneValidation.error || "Invalid Indian mobile number." },
+            { status: 400 }
+          );
+        }
+        payload.phone = `+91${phoneValidation.cleanPhone}`;
+      }
     }
 
     const result = await saveLead(leadType, payload);

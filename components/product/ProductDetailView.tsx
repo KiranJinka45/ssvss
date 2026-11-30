@@ -513,11 +513,18 @@ export function ProductDetailView({ saree, similarSarees }: ProductDetailViewPro
               {/* Add to Cart (Clean Rounded Pill Button) */}
               <button
                 type="button"
+                disabled={currentSaree.stockStatus === "SOLD_OUT"}
                 onClick={handleAddToCart}
-                className="flex-1 py-3 px-6 rounded-full border border-gray-900 bg-white hover:bg-gray-950 hover:text-white text-gray-900 font-semibold text-sm transition-all shadow-xs flex items-center justify-center gap-2 active:scale-98"
+                className={`flex-1 py-3 px-6 rounded-full border font-semibold text-sm transition-all shadow-xs flex items-center justify-center gap-2 ${
+                  currentSaree.stockStatus === "SOLD_OUT"
+                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "border-gray-900 bg-white hover:bg-gray-950 hover:text-white text-gray-900 active:scale-98"
+                }`}
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add To Cart</span>
+                <span>
+                  {currentSaree.stockStatus === "SOLD_OUT" ? "Sold Out" : "Add To Cart"}
+                </span>
               </button>
 
               {/* Wishlist Button */}
@@ -548,13 +555,22 @@ export function ProductDetailView({ saree, similarSarees }: ProductDetailViewPro
             {/* BUY NOW Button + Product Details Toggle Button */}
             <div className="pt-1 flex items-center gap-2.5">
               <a
-                href={whatsappUrl}
+                href={currentSaree.stockStatus === "SOLD_OUT" ? undefined : whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 py-3.5 px-4 sm:px-6 rounded-lg bg-[#5C1624] hover:bg-[#460F1C] text-white font-semibold text-xs sm:text-sm tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all active:scale-98"
+                aria-disabled={currentSaree.stockStatus === "SOLD_OUT"}
+                className={`flex-1 py-3.5 px-4 sm:px-6 rounded-lg font-semibold text-xs sm:text-sm tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all ${
+                  currentSaree.stockStatus === "SOLD_OUT"
+                    ? "bg-gray-300 text-gray-600 cursor-not-allowed pointer-events-none"
+                    : "bg-[#5C1624] hover:bg-[#460F1C] text-white active:scale-98"
+                }`}
               >
-                <MessageCircle className="w-4 h-4 fill-white" />
-                <span>BUY NOW • ORDER ON WHATSAPP</span>
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>
+                  {currentSaree.stockStatus === "SOLD_OUT"
+                    ? "CURRENTLY SOLD OUT"
+                    : "BUY NOW • ORDER ON WHATSAPP"}
+                </span>
               </a>
 
               {/* Product Details Button (Toggles Accordions) */}

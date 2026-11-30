@@ -24,9 +24,13 @@ interface CartStore {
   closeCart: () => void;
   toggleCart: () => void;
   addItem: (saree: SareeSKU, finishOption?: CartItem["finishOption"], openDrawer?: boolean) => void;
-  removeItem: (sku: string) => void;
-  updateQuantity: (sku: string, quantity: number) => void;
-  updateFinish: (sku: string, finishOption: CartItem["finishOption"]) => void;
+  removeItem: (sku: string, finishOption?: CartItem["finishOption"]) => void;
+  updateQuantity: (sku: string, quantity: number, finishOption?: CartItem["finishOption"]) => void;
+  updateFinish: (
+    sku: string,
+    newFinishOption: CartItem["finishOption"],
+    currentFinishOption?: CartItem["finishOption"]
+  ) => void;
   clearCart: () => void;
 
   // B2B Mode
@@ -92,39 +96,63 @@ export const useCartStore = create<CartStore>()(
         });
       },
 
-      removeItem: (sku) => {
+      removeItem: (sku, finishOption) => {
         set((state) => ({
-          items: state.items.filter((i) => i.saree.sku !== sku),
+          items: state.items.filter((i) =>
+            finishOption
+              ? !(i.saree.sku === sku && i.finishOption === finishOption)
+              : i.saree.sku !== sku
+          ),
         }));
       },
 
-      updateQuantity: (sku, quantity) => {
+      updateQuantity: (sku, quantity, finishOption) => {
         set((state) => {
+          const matchesItem = (i: CartItem) =>
+            finishOption
+              ? i.saree.sku === sku && i.finishOption === finishOption
+              : i.saree.sku === sku;
+
           if (quantity <= 0) {
             return {
-              items: state.items.filter((i) => i.saree.sku !== sku),
+              items: state.items.filter((i) => !matchesItem(i)),
             };
           }
           return {
-            items: state.items.map((i) =>
-              i.saree.sku === sku ? { ...i, quantity } : i
-            ),
+            items: state.items.map((i) => (matchesItem(i) ? { ...i, quantity } : i)),
           };
         });
       },
 
-      updateFinish: (sku, finishOption) => {
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.saree.sku === sku
+      updateFinish: (sku, newFinishOption, currentFinishOption) => {
+        set((state) => {
+          const updated = state.items.map((i) => {
+            const matches = currentFinishOption
+              ? i.saree.sku === sku && i.finishOption === currentFinishOption
+              : i.saree.sku === sku;
+            return matches
               ? {
                   ...i,
-                  finishOption,
-                  finishCost: FINISH_COSTS[finishOption],
+                  finishOption: newFinishOption,
+                  finishCost: FINISH_COSTS[newFinishOption],
                 }
-              : i
-          ),
-        }));
+              : i;
+          });
+
+          // Merge any duplicate SKU + finishOption rows cleanly
+          const deduped: CartItem[] = [];
+          for (const item of updated) {
+            const existing = deduped.find(
+              (d) => d.saree.sku === item.saree.sku && d.finishOption === item.finishOption
+            );
+            if (existing) {
+              existing.quantity += item.quantity;
+            } else {
+              deduped.push({ ...item });
+            }
+          }
+          return { items: deduped };
+        });
       },
 
       clearCart: () => set({ items: [] }),

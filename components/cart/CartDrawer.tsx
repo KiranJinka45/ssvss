@@ -42,7 +42,8 @@ export function CartDrawer() {
   } = useCartStore();
 
   // Rules of Hooks: Do not return before hooks are initialized
-  if (pathname?.startsWith("/admin") || !isCartOpen) {
+  const isAuthPage = pathname === "/login" || pathname === "/signup" || pathname === "/register";
+  if (pathname?.startsWith("/admin") || isAuthPage || !isCartOpen) {
     return null;
   }
 
@@ -196,7 +197,7 @@ export function CartDrawer() {
                           {item.saree.title}
                         </h4>
                         <button
-                          onClick={() => removeItem(item.saree.sku)}
+                          onClick={() => removeItem(item.saree.sku, item.finishOption)}
                           className="text-loom-stone hover:text-red-600 transition-colors p-1"
                           title="Remove item"
                         >
@@ -229,7 +230,8 @@ export function CartDrawer() {
                       onChange={(e) =>
                         updateFinish(
                           item.saree.sku,
-                          e.target.value as CartItem["finishOption"]
+                          e.target.value as CartItem["finishOption"],
+                          item.finishOption
                         )
                       }
                       className="w-full px-2.5 py-1.5 rounded-md bg-canvas border border-loom-border text-xs text-loom-charcoal focus:outline-none focus:border-maroon"
@@ -251,7 +253,9 @@ export function CartDrawer() {
                     <span className="text-xs text-loom-stone">Quantity:</span>
                     <div className="flex items-center border border-loom-border rounded-lg overflow-hidden bg-white">
                       <button
-                        onClick={() => updateQuantity(item.saree.sku, item.quantity - 1)}
+                        onClick={() =>
+                          updateQuantity(item.saree.sku, item.quantity - 1, item.finishOption)
+                        }
                         className="p-1.5 hover:bg-canvas-surface text-loom-charcoal transition-colors"
                         aria-label="Decrease quantity"
                       >
@@ -261,7 +265,9 @@ export function CartDrawer() {
                         {item.quantity}
                       </span>
                       <button
-                        onClick={() => updateQuantity(item.saree.sku, item.quantity + 1)}
+                        onClick={() =>
+                          updateQuantity(item.saree.sku, item.quantity + 1, item.finishOption)
+                        }
                         className="p-1.5 hover:bg-canvas-surface text-loom-charcoal transition-colors"
                         aria-label="Increase quantity"
                       >

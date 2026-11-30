@@ -26,6 +26,8 @@ import {
 import { useCartStore } from "@/store/useCartStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { LiveCallModal } from "@/components/product/LiveCallModal";
+import { validateIndianMobile } from "@/lib/phoneValidation";
+import { validateEmailWithTypoCheck } from "@/lib/validation";
 
 const TICKER_ITEMS = [
   "CENTRAL SILK BOARD SILK MARK CERTIFIED",
@@ -54,6 +56,7 @@ export function Navbar() {
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [profileError, setProfileError] = useState("");
   const profileRef = useRef<HTMLDivElement>(null);
 
   // Close profile dropdown when clicking outside
@@ -76,15 +79,38 @@ export function Navbar() {
       setEditPhone(user.phone || "");
       setEditEmail(user.email || "");
     }
+    setProfileError("");
     setIsEditingProfile(true);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    setProfileError("");
+
+    let finalPhone = editPhone.trim();
+    if (finalPhone) {
+      const phoneCheck = validateIndianMobile(finalPhone);
+      if (!phoneCheck.isValid) {
+        setProfileError(phoneCheck.error || "Please enter a valid 10-digit Indian mobile number.");
+        return;
+      }
+      finalPhone = phoneCheck.formattedPhone;
+    }
+
+    let finalEmail = editEmail.trim();
+    if (finalEmail) {
+      const emailCheck = validateEmailWithTypoCheck(finalEmail);
+      if (!emailCheck.isValid) {
+        setProfileError(emailCheck.error || "Please enter a valid email address.");
+        return;
+      }
+      finalEmail = emailCheck.normalized;
+    }
+
     updateProfile({
       name: editName.trim() || user?.name || "Customer",
-      phone: editPhone.trim(),
-      email: editEmail.trim(),
+      phone: finalPhone,
+      email: finalEmail,
     });
     setIsEditingProfile(false);
     setUpdateSuccess(true);
@@ -350,6 +376,11 @@ export function Navbar() {
                   {/* Profile Edit Form OR Elegant Details View */}
                   {isEditingProfile ? (
                     <form onSubmit={handleSaveProfile} className="space-y-3 pt-1">
+                      {profileError && (
+                        <p className="p-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px] font-medium">
+                          {profileError}
+                        </p>
+                      )}
                       <div>
                         <label className="block text-[10px] uppercase font-bold tracking-wider text-loom-stone mb-1">
                           Full Name

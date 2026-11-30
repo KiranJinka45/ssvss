@@ -7,9 +7,19 @@ import {
 } from "@/lib/otpStore";
 import { findAppUserByEmail } from "@/lib/userStore";
 import { normalizeEmail } from "@/lib/validation";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`verify-otp:${ip}`, 8, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many verification attempts. Please wait ${rate.retryAfterSeconds}s before trying again.` },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const { email, identifier, otp, token } = await req.json();
     const targetEmail = normalizeEmail(email || identifier || "");
 

@@ -41,7 +41,9 @@ export function verifyOtpToken(
     const signature = raw.substring(lastDot + 1);
 
     const expectedSignature = crypto.createHmac("sha256", OTP_SECRET).update(payload).digest("hex");
-    if (signature !== expectedSignature) {
+    const sigBuf = Buffer.from(signature, "utf8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
       return { isValid: false, error: "Invalid or tampered verification token." };
     }
 

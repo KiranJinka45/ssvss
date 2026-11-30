@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveLead } from "@/lib/supabase";
 import { validateIndianMobile } from "@/lib/phoneValidation";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`leads:${ip}`, 15, 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many requests. Please wait ${rate.retryAfterSeconds}s and try again.` },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
     const leadType =
       body.leadType ||

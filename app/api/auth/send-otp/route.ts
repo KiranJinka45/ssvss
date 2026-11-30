@@ -2,9 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { saveOtpRecord, createOtpToken } from "@/lib/otpStore";
 import { findAppUserByEmail } from "@/lib/userStore";
 import { validateEmailWithTypoCheck } from "@/lib/validation";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`send-otp:${ip}`, 5, 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many OTP requests. Please wait ${rate.retryAfterSeconds}s and try again.` },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
     const emailInput: string = body.email || body.identifier || "";
 
@@ -45,6 +55,7 @@ export async function POST(req: NextRequest) {
       try {
         const resendRes = await fetch("https://api.resend.com/emails", {
           method: "POST",
+          signal: AbortSignal.timeout(6000),
           headers: {
             Authorization: `Bearer ${resendApiKey}`,
             "Content-Type": "application/json",

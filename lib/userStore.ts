@@ -78,7 +78,11 @@ function parseUsersCookie(cookieVal: string | undefined): AppUser[] {
     const payload = cookieVal.substring(0, dotIdx);
     const sig = cookieVal.substring(dotIdx + 1);
     const expectedSig = crypto.createHmac("sha256", SECRET).update(payload).digest("hex");
-    if (sig !== expectedSig) return [];
+    const sigBuf = Buffer.from(sig, "utf8");
+    const expectedBuf = Buffer.from(expectedSig, "utf8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return [];
+    }
     const json = Buffer.from(payload, "base64url").toString("utf8");
     const parsed = JSON.parse(json);
     return Array.isArray(parsed) ? parsed : [];

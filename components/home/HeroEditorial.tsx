@@ -117,6 +117,7 @@ export function HeroEditorial() {
                     src={slide.image}
                     alt={`${slide.title} ${slide.titleAccent || ""}`}
                     loading="eager"
+                    fetchPriority={index === 0 ? "high" : "auto"}
                     decoding="async"
                     className="w-full h-full object-cover object-top"
                   />

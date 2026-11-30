@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { MERCHANT_CONFIG } from "@/lib/config";
 import { validateIndianMobile } from "@/lib/phoneValidation";
+import { LiveCallModal } from "@/components/product/LiveCallModal";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -25,6 +26,7 @@ export default function ContactPage() {
   const [phoneError, setPhoneError] = useState("");
   const [requirement, setRequirement] = useState("Bridal Handloom Saree");
   const [message, setMessage] = useState("");
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, "");
@@ -167,15 +169,14 @@ export default function ContactPage() {
                 Message us on WhatsApp to start an instant video call directly from our pit-loom shed.
               </p>
 
-              <a
-                href={`https://wa.me/${MERCHANT_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent("Namaste! I would like to book a 5-minute WhatsApp video call to inspect your silk sarees.")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#128C7E] hover:bg-[#075E54] text-white font-semibold text-xs tracking-wider uppercase transition-colors shadow-sm"
+              <button
+                type="button"
+                onClick={() => setVideoModalOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#128C7E] hover:bg-[#075E54] text-white font-semibold text-xs tracking-wider uppercase transition-colors shadow-sm cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Start Video Call on WhatsApp</span>
-              </a>
+              </button>
             </div>
           </div>
 
@@ -302,6 +303,8 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+
+      <LiveCallModal isOpen={videoModalOpen} onClose={() => setVideoModalOpen(false)} />
     </div>
   );
 }

@@ -43,6 +43,7 @@ export function WholesalePortal() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [gstin, setGstin] = useState("");
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -81,12 +82,13 @@ export function WholesalePortal() {
 
   const handleSendQuote = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError("");
     if (quantity < 10) {
-      alert("Minimum wholesale order is 10 sarees to qualify for direct-loom bulk rates.");
+      setFormError("Minimum wholesale order is 10 sarees to qualify for direct-loom bulk rates.");
       return;
     }
-    if (!boutiqueName || !contactPerson || !city) {
-      alert("Please provide boutique name, contact person, and delivery city.");
+    if (!boutiqueName.trim() || !contactPerson.trim() || !city.trim()) {
+      setFormError("Please provide boutique name, contact person, and delivery city.");
       return;
     }
 
@@ -456,6 +458,11 @@ export function WholesalePortal() {
           </div>
 
           <div className="space-y-3">
+            {formError && (
+              <p className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium text-center">
+                {formError}
+              </p>
+            )}
             <button
               onClick={handleSendQuote}
               disabled={isSubmitting || quantity < 10}

@@ -162,14 +162,19 @@ export function ProductCard({ saree }: ProductCardProps) {
             </button>
 
             <a
-              href={quickWhatsAppUrl}
+              href={isSoldOut ? undefined : quickWhatsAppUrl}
               target="_blank"
               rel="noreferrer"
-              className="w-full py-1.5 px-1 sm:px-1.5 rounded-md bg-silk-emerald hover:bg-emerald-800 text-canvas text-[10px] sm:text-[11px] font-semibold tracking-wide transition-colors flex items-center justify-center gap-1 shadow-sm truncate"
-              title="Order directly on WhatsApp with 0% extra gateway fees"
+              aria-disabled={isSoldOut}
+              className={`w-full py-1.5 px-1 sm:px-1.5 rounded-md bg-silk-emerald text-canvas text-[10px] sm:text-[11px] font-semibold tracking-wide transition-colors flex items-center justify-center gap-1 shadow-sm truncate ${
+                isSoldOut
+                  ? "opacity-50 cursor-not-allowed pointer-events-none"
+                  : "hover:bg-emerald-800"
+              }`}
+              title={isSoldOut ? "Currently Sold Out" : "Order directly on WhatsApp with 0% extra gateway fees"}
             >
               <MessageCircle className="w-3 h-3 fill-canvas shrink-0" />
-              <span>WhatsApp</span>
+              <span>{isSoldOut ? "Sold Out" : "WhatsApp"}</span>
             </a>
           </div>
         </div>
